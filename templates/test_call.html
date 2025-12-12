@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test AI Receptionist</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Test AI Receptionist</h1>
+            <p><a href="/">Back to Home</a></p>
+        </header>
+        
+        <main>
+            <section class="test-section">
+                <div class="test-card">
+                    <h2>Voice Call Testing</h2>
+                    <p>To test the AI receptionist with voice:</p>
+                    <ol>
+                        <li>Set up your Twilio phone number with the webhook URL</li>
+                        <li>Call your Twilio phone number</li>
+                        <li>Talk to the AI receptionist!</li>
+                    </ol>
+                    
+                    <div class="webhook-info">
+                        <h3>Your Webhook URL:</h3>
+                        <code id="webhook-url"></code>
+                        <button onclick="copyWebhookUrl()" class="btn btn-secondary">Copy URL</button>
+                    </div>
+                </div>
+                
+                <div class="test-card">
+                    <h2>Test Reservation API</h2>
+                    <form id="reservation-form">
+                        <div class="form-group">
+                            <label for="name">Name:</label>
+                            <input type="text" id="name" required placeholder="John Doe">
+                        </div>
+                        <div class="form-group">
+                            <label for="party_size">Party Size:</label>
+                            <input type="number" id="party_size" min="1" max="20" value="2" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="date">Date:</label>
+                            <input type="date" id="date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="time">Time:</label>
+                            <input type="time" id="time" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Make Reservation</button>
+                    </form>
+                    <div id="reservation-result" class="result"></div>
+                </div>
+                
+                <div class="test-card">
+                    <h2>Test Order API</h2>
+                    <form id="order-form">
+                        <div class="form-group">
+                            <label for="customer_name">Customer Name:</label>
+                            <input type="text" id="customer_name" required placeholder="Jane Doe">
+                        </div>
+                        <div class="form-group">
+                            <label>Select Items:</label>
+                            <div id="menu-items" class="menu-checklist">
+                                <!-- Items will be loaded dynamically -->
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Place Order</button>
+                    </form>
+                    <div id="order-result" class="result"></div>
+                </div>
+                
+                <div class="test-card">
+                    <h2>Current Reservations</h2>
+                    <button onclick="loadReservations()" class="btn btn-secondary">Refresh</button>
+                    <div id="reservations-list" class="data-list"></div>
+                </div>
+                
+                <div class="test-card">
+                    <h2>Current Orders</h2>
+                    <button onclick="loadOrders()" class="btn btn-secondary">Refresh</button>
+                    <div id="orders-list" class="data-list"></div>
+                </div>
+                
+                <div class="test-card">
+                    <h2>Check Availability</h2>
+                    <form id="availability-form">
+                        <div class="form-group">
+                            <label for="check_date">Date:</label>
+                            <input type="date" id="check_date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="check_time">Time:</label>
+                            <input type="time" id="check_time" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Check Availability</button>
+                    </form>
+                    <div id="availability-result" class="result"></div>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>AI Voice Receptionist Test Console</p>
+        </footer>
+    </div>
+    
+    <script>
+        const webhookUrl = window.location.origin + '/voice';
+        document.getElementById('webhook-url').textContent = webhookUrl;
+        
+        function copyWebhookUrl() {
+            navigator.clipboard.writeText(webhookUrl).then(() => {
+                alert('Webhook URL copied!');
+            });
+        }
+        
+        document.getElementById('date').valueAsDate = new Date();
+        document.getElementById('check_date').valueAsDate = new Date();
+        
+        async function loadMenu() {
+            try {
+                const response = await fetch('/api/menu');
+                const data = await response.json();
+                const container = document.getElementById('menu-items');
+                container.innerHTML = '';
+                
+                for (const [category, items] of Object.entries(data.menu)) {
+                    for (const item of items) {
+                        const div = document.createElement('div');
+                        div.className = 'menu-checkbox';
+                        div.innerHTML = `
+                            <label>
+                                <input type="checkbox" name="item" value="${item.name}" data-price="${item.price}">
+                                ${item.name} - ₹${item.price}
+                            </label>
+                            <input type="number" class="quantity" min="1" value="1" style="width: 50px; margin-left: 10px;">
+                        `;
+                        container.appendChild(div);
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading menu:', error);
+            }
+        }
+        
+        async function loadReservations() {
+            try {
+                const response = await fetch('/api/reservations');
+                const data = await response.json();
+                const container = document.getElementById('reservations-list');
+                
+                if (data.reservations.length === 0) {
+                    container.innerHTML = '<p>No reservations yet.</p>';
+                    return;
+                }
+                
+                container.innerHTML = data.reservations.map(r => `
+                    <div class="data-item">
+                        <strong>${r.name}</strong> - Party of ${r.party_size}<br>
+                        ${r.date} at ${r.time}<br>
+                        <small>ID: ${r.id}</small>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading reservations:', error);
+            }
+        }
+        
+        async function loadOrders() {
+            try {
+                const response = await fetch('/api/orders');
+                const data = await response.json();
+                const container = document.getElementById('orders-list');
+                
+                if (data.orders.length === 0) {
+                    container.innerHTML = '<p>No orders yet.</p>';
+                    return;
+                }
+                
+                container.innerHTML = data.orders.map(o => `
+                    <div class="data-item">
+                        <strong>${o.customer_name}</strong> - ₹${o.total}<br>
+                        Items: ${o.items.map(i => `${i.name} x${i.quantity}`).join(', ')}<br>
+                        Status: ${o.status}<br>
+                        <small>ID: ${o.id}</small>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading orders:', error);
+            }
+        }
+        
+        document.getElementById('reservation-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const resultDiv = document.getElementById('reservation-result');
+            
+            try {
+                const response = await fetch('/api/reservations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: document.getElementById('name').value,
+                        party_size: parseInt(document.getElementById('party_size').value),
+                        date: document.getElementById('date').value,
+                        time: document.getElementById('time').value
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `<p class="success">Reservation confirmed! ID: ${data.reservation.id}</p>`;
+                    loadReservations();
+                } else {
+                    resultDiv.innerHTML = `<p class="error">${data.error}</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        });
+        
+        document.getElementById('order-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const resultDiv = document.getElementById('order-result');
+            
+            const checkboxes = document.querySelectorAll('input[name="item"]:checked');
+            const items = Array.from(checkboxes).map(cb => {
+                const quantity = cb.parentElement.parentElement.querySelector('.quantity').value;
+                return {
+                    name: cb.value,
+                    quantity: parseInt(quantity)
+                };
+            });
+            
+            if (items.length === 0) {
+                resultDiv.innerHTML = '<p class="error">Please select at least one item</p>';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customer_name: document.getElementById('customer_name').value,
+                        items: items
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `<p class="success">Order placed! Total: ₹${data.order.total}. Order ID: ${data.order.id}</p>`;
+                    loadOrders();
+                } else {
+                    resultDiv.innerHTML = `<p class="error">${data.error}</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        });
+        
+        document.getElementById('availability-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const resultDiv = document.getElementById('availability-result');
+            
+            const date = document.getElementById('check_date').value;
+            const time = document.getElementById('check_time').value;
+            
+            try {
+                const response = await fetch(`/api/availability?date=${date}&time=${time}`);
+                const data = await response.json();
+                
+                if (data.available) {
+                    resultDiv.innerHTML = `<p class="success">Tables are available on ${date} at ${time}!</p>`;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">No tables available for that time.</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        });
+        
+        loadMenu();
+        loadReservations();
+        loadOrders();
+    </script>
+</body>
+</html>

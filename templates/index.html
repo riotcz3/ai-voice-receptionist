@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ restaurant_name }} - AI Voice Receptionist</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>{{ restaurant_name }}</h1>
+            <p class="tagline">AI-Powered Voice Receptionist</p>
+        </header>
+        
+        <main>
+            <section class="hero">
+                <div class="hero-content">
+                    <h2>Welcome to Our Restaurant</h2>
+                    <p>Experience seamless reservations and orders with our AI assistant</p>
+                    <div class="cta-buttons">
+                        <a href="/test-call" class="btn btn-primary">Test AI Assistant</a>
+                        <a href="#menu" class="btn btn-secondary">View Menu</a>
+                    </div>
+                </div>
+            </section>
+            
+            <section class="info-cards">
+                <div class="card">
+                    <h3>Hours</h3>
+                    <p>{{ menu.hours.open }} - {{ menu.hours.close }}</p>
+                    <p>{{ menu.hours.days }}</p>
+                </div>
+                <div class="card">
+                    <h3>Location</h3>
+                    <p>{{ menu.location }}</p>
+                </div>
+                <div class="card">
+                    <h3>Contact</h3>
+                    <p>Call our AI receptionist anytime!</p>
+                </div>
+            </section>
+            
+            <section id="menu" class="menu-section">
+                <h2>Our Menu</h2>
+                
+                {% for category, items in menu.menu.items() %}
+                <div class="menu-category">
+                    <h3>{{ category.replace('_', ' ').title() }}</h3>
+                    <div class="menu-items">
+                        {% for item in items %}
+                        <div class="menu-item">
+                            <div class="item-header">
+                                <span class="item-name">
+                                    {{ item.name }}
+                                    {% if item.vegetarian %}
+                                    <span class="veg-badge">V</span>
+                                    {% endif %}
+                                </span>
+                                <span class="item-price">₹{{ item.price }}</span>
+                            </div>
+                            <p class="item-description">{{ item.description }}</p>
+                            {% if item.allergens %}
+                            <p class="item-allergens">Allergens: {{ item.allergens | join(', ') }}</p>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </section>
+            
+            <section class="setup-section">
+                <h2>Twilio Setup Instructions</h2>
+                <div class="setup-card">
+                    <h3>Configure Your Twilio Webhook</h3>
+                    <ol>
+                        <li>Log in to your Twilio Console</li>
+                        <li>Go to Phone Numbers > Manage > Active Numbers</li>
+                        <li>Select your phone number</li>
+                        <li>Under "Voice & Fax", set the webhook URL to:
+                            <code id="webhook-url"></code>
+                            <button onclick="copyWebhookUrl()" class="btn-copy">Copy</button>
+                        </li>
+                        <li>Set the HTTP method to POST</li>
+                        <li>Save your changes</li>
+                    </ol>
+                    <p class="note">Make sure your app is deployed/published for the webhook to work!</p>
+                </div>
+            </section>
+            
+            <section class="api-section">
+                <h2>API Endpoints</h2>
+                <div class="api-list">
+                    <div class="api-item">
+                        <span class="method get">GET</span>
+                        <code>/api/menu</code>
+                        <span>Get restaurant menu</span>
+                    </div>
+                    <div class="api-item">
+                        <span class="method get">GET</span>
+                        <code>/api/reservations</code>
+                        <span>Get all reservations</span>
+                    </div>
+                    <div class="api-item">
+                        <span class="method post">POST</span>
+                        <code>/api/reservations</code>
+                        <span>Create reservation</span>
+                    </div>
+                    <div class="api-item">
+                        <span class="method get">GET</span>
+                        <code>/api/orders</code>
+                        <span>Get all orders</span>
+                    </div>
+                    <div class="api-item">
+                        <span class="method post">POST</span>
+                        <code>/api/orders</code>
+                        <span>Create takeout order</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>&copy; 2024 {{ restaurant_name }}. Powered by AI Voice Technology.</p>
+        </footer>
+    </div>
+    
+    <script>
+        const webhookUrl = window.location.origin + '/voice';
+        document.getElementById('webhook-url').textContent = webhookUrl;
+        
+        function copyWebhookUrl() {
+            navigator.clipboard.writeText(webhookUrl).then(() => {
+                alert('Webhook URL copied to clipboard!');
+            });
+        }
+    </script>
+</body>
+</html>
